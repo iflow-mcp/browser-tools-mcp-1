@@ -56,31 +56,31 @@ function getDefaultServerHost(): string {
 
 // Server discovery function - similar to what you have in the Chrome extension
 async function discoverServer(): Promise<boolean> {
-  console.log("Starting server discovery process");
-
-  // Common hosts to try
-  const hosts = [getDefaultServerHost(), "127.0.0.1", "localhost"];
-
-  // Ports to try (start with default, then try others)
+  // Silent server discovery process
+  
   const defaultPort = getDefaultServerPort();
-  const ports = [defaultPort];
+  const defaultHost = getDefaultServerHost();
 
-  // Add additional ports (fallback range)
-  for (let p = 3025; p <= 3035; p++) {
-    if (p !== defaultPort) {
-      ports.push(p);
-    }
-  }
+  // Define hosts and ports to try
+  const hosts = [defaultHost, "127.0.0.1", "localhost"];
+  const ports = [
+    defaultPort,
+    defaultPort + 1,
+    defaultPort + 2,
+    defaultPort + 3,
+    defaultPort + 4,
+    defaultPort + 5,
+    defaultPort + 6,
+    defaultPort + 7,
+    defaultPort + 8,
+    defaultPort + 9,
+    defaultPort + 10,
+  ];
 
-  console.log(`Will try hosts: ${hosts.join(", ")}`);
-  console.log(`Will try ports: ${ports.join(", ")}`);
-
-  // Try to find the server
+  // Try each host/port combination
   for (const host of hosts) {
     for (const port of ports) {
       try {
-        console.log(`Checking ${host}:${port}...`);
-
         // Use the identity endpoint for validation
         const response = await fetch(`http://${host}:${port}/.identity`, {
           signal: AbortSignal.timeout(1000), // 1 second timeout
@@ -91,24 +91,20 @@ async function discoverServer(): Promise<boolean> {
 
           // Verify this is actually our server by checking the signature
           if (identity.signature === "mcp-browser-connector-24x7") {
-            console.log(`Successfully found server at ${host}:${port}`);
-
-            // Save the discovered connection
             discoveredHost = host;
             discoveredPort = port;
             serverDiscovered = true;
-
+            // Successfully found server at ${host}:${port}
             return true;
           }
         }
       } catch (error: any) {
-        // Ignore connection errors during discovery
-        console.error(`Error checking ${host}:${port}: ${error.message}`);
+        // Silently ignore connection errors during discovery
       }
     }
   }
 
-  console.error("No server found during discovery");
+  // No server found during discovery
   return false;
 }
 
@@ -1427,18 +1423,8 @@ server.tool(
 // Start receiving messages on stdio
 (async () => {
   try {
-    // Attempt initial server discovery
-    console.error("Attempting initial server discovery on startup...");
+    // Attempt initial server discovery (silently)
     await discoverServer();
-    if (serverDiscovered) {
-      console.error(
-        `Successfully discovered server at ${discoveredHost}:${discoveredPort}`
-      );
-    } else {
-      console.error(
-        "Initial server discovery failed. Will try again when tools are used."
-      );
-    }
 
     const transport = new StdioServerTransport();
 
